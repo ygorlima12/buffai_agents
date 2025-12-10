@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-gray-800;
+  }
+
+  body {
+    @apply bg-background text-text antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-text font-bold;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply px-4 py-2 rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background;
+  }
+
+  .btn-primary {
+    @apply bg-gradient-primary text-white hover:opacity-90 focus:ring-primary;
+  }
+
+  .btn-secondary {
+    @apply bg-background-secondary text-text hover:bg-background-tertiary focus:ring-accent border border-gray-800;
+  }
+
+  .input {
+    @apply w-full px-4 py-2 bg-background-secondary border border-gray-800 rounded-lg text-text placeholder-text-tertiary focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all;
+  }
+
+  .card {
+    @apply bg-background-secondary border border-gray-800 rounded-xl p-6 shadow-lg;
+  }
+
+  .card-hover {
+    @apply card hover:border-primary/50 transition-all duration-300 cursor-pointer;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-primary bg-clip-text text-transparent;
+  }
+}
