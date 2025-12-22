@@ -1,36 +1,48 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import AgentCard from '@/components/AgentCard'
 import CreateAgentModal from '@/components/CreateAgentModal'
+import Loading from '@/components/Loading'
+import EmptyState from '@/components/EmptyState'
+import { useAuth } from '@/lib/hooks/useAuth'
+import { useAgents } from '@/lib/hooks/useAgents'
+import { useConversations } from '@/lib/hooks/useConversations'
+import { useToast } from '@/lib/hooks/useToast'
 import { Plus, TrendingUp, Users, MessageSquare, Bot } from 'lucide-react'
+import { generatePrompt } from '@/lib/utils'
 
 export default function Dashboard() {
+  const router = useRouter()
+  const { user } = useAuth()
+  const { agents, loading, createAgent, deleteAgent, toggleAgent } = useAgents(user?.id)
+  const { conversations } = useConversations()
+  const { showToast } = useToast()
+
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [agents, setAgents] = useState([
-    {
-      id: '1',
-      name: 'Atendente Principal',
-      description: 'Agente principal para atendimento geral e suporte ao cliente',
-      is_active: true,
-      created_at: new Date().toISOString(),
-    },
-  ])
+  const [isCreating, setIsCreating] = useState(false)
+
+  const activeAgents = agents.filter((a) => a.is_active)
+  const todayConversations = conversations.filter(
+    (c) => new Date(c.created_at).toDateString() === new Date().toDateString()
+  )
+  const uniqueCustomers = new Set(conversations.map((c) => c.customer_phone)).size
 
   const stats = [
     {
       label: 'Agentes Ativos',
-      value: '3',
+      value: activeAgents.length,
       icon: Bot,
-      change: '+2 este mês',
+      change: `${agents.length} total`,
       color: 'text-primary',
     },
     {
       label: 'Conversas Hoje',
-      value: '127',
+      value: todayConversations.length,
       icon: MessageSquare,
-      change: '+15% vs ontem',
+      change: `${conversations.length} total`,
       color: 'text-secondary',
     },
     {
@@ -42,29 +54,93 @@ export default function Dashboard() {
     },
     {
       label: 'Usuários Atendidos',
-      value: '1.2k',
+      value: uniqueCustomers,
       icon: Users,
-      change: '+240 este mês',
+      change: 'únicos',
       color: 'text-accent',
     },
   ]
 
-  const handleCreateAgent = (data: any) => {
-    console.log('Creating agent:', data)
-    // Aqui você vai integrar com a API
+  const handleCreateAgent = async (data: any) => {
+    if (!user) {
+      showToast('error', 'Você precisa estar logado')
+      return
+    }
+
+    try {
+      setIsCreating(true)
+
+      let prompt = data.customPrompt
+
+      if (!prompt && data.name) {
+        try {
+          prompt = await generatePrompt({
+            name: data.name,
+            businessType: data.businessType,
+            tone: data.tone,
+            objectives: data.objectives,
+          })
+        } catch (err) {
+          prompt = `Você é ${data.name}, um assistente virtual para ${data.businessType}.
+Tom: ${data.tone}.
+Objetivos: ${data.objectives}`
+        }
+      }
+
+      await createAgent({
+        user_id: user.id,
+        name: data.name,
+        description: data.businessType || 'Agente de IA',
+        prompt: prompt || '',
+        is_active: false,
+      })
+
+      showToast('success', 'Agente criado com sucesso!')
+      setIsModalOpen(false)
+    } catch (err) {
+      showToast('error', 'Erro ao criar agente')
+      console.error(err)
+    } finally {
+      setIsCreating(false)
+    }
   }
+
+  const handleToggle = async (id: string, currentStatus: boolean) => {
+    try {
+      await toggleAgent(id, currentStatus)
+      showToast('success', currentStatus ? 'Agente desativado' : 'Agente ativado')
+    } catch (err) {
+      showToast('error', 'Erro ao alterar status do agente')
+    }
+  }
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Tem certeza que deseja deletar este agente?')) return
+
+    try {
+      await deleteAgent(id)
+      showToast('success', 'Agente deletado com sucesso')
+    } catch (err) {
+      showToast('error', 'Erro ao deletar agente')
+    }
+  }
+
+  const handleEdit = (id: string) => {
+    router.push(`/agents/${id}`)
+  }
+
+  if (loading) return <Loading text="Carregando dashboard..." />
 
   return (
     <div className="min-h-screen">
       <Navbar />
 
       <main className="container mx-auto px-6 py-8">
-        {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold mb-2">Dashboard</h1>
             <p className="text-text-secondary">
-              Gerencie seus agentes e acompanhe o desempenho
+              Bem-vindo de volta, {user?.user_metadata?.name || 'usuário'}!
             </p>
           </div>
           <button
@@ -76,7 +152,6 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {/* Stats */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {stats.map((stat) => {
             const Icon = stat.icon
@@ -93,30 +168,62 @@ export default function Dashboard() {
           })}
         </div>
 
-        {/* Agents */}
-        <div>
-          <h2 className="text-2xl font-bold mb-4">Seus Agentes</h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {agents.map((agent) => (
-              <AgentCard key={agent.id} agent={agent} />
-            ))}
+        <div className="grid md:grid-cols-3 gap-6 mb-8">
+          <button onClick={() => router.push('/agents')} className="card-hover text-left">
+            <Bot className="h-8 w-8 text-primary mb-3" />
+            <h3 className="font-semibold mb-2">Gerenciar Agentes</h3>
+            <p className="text-sm text-text-secondary">Ver todos, editar ou criar novos agentes</p>
+          </button>
 
-            {/* Empty State / Create Card */}
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="card-hover border-2 border-dashed border-gray-700 hover:border-primary/50 flex items-center justify-center min-h-[200px] group"
-            >
-              <div className="text-center">
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3 group-hover:bg-primary/20 transition-colors">
-                  <Plus className="h-6 w-6 text-primary" />
-                </div>
-                <div className="font-semibold mb-1">Criar Novo Agente</div>
-                <div className="text-sm text-text-secondary">
-                  Configure em minutos
-                </div>
-              </div>
+          <button onClick={() => router.push('/whatsapp')} className="card-hover text-left">
+            <MessageSquare className="h-8 w-8 text-secondary mb-3" />
+            <h3 className="font-semibold mb-2">Conexões WhatsApp</h3>
+            <p className="text-sm text-text-secondary">Conectar e gerenciar integrações WhatsApp</p>
+          </button>
+
+          <button onClick={() => router.push('/conversations')} className="card-hover text-left">
+            <Users className="h-8 w-8 text-accent mb-3" />
+            <h3 className="font-semibold mb-2">Ver Conversas</h3>
+            <p className="text-sm text-text-secondary">Histórico e análise de atendimentos</p>
+          </button>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-2xl font-bold">Seus Agentes</h2>
+            <button onClick={() => router.push('/agents')} className="text-sm text-primary hover:underline">
+              Ver todos
             </button>
           </div>
+
+          {agents.length === 0 ? (
+            <EmptyState
+              icon={<Bot className="h-8 w-8 text-text-tertiary" />}
+              title="Nenhum agente criado"
+              description="Crie seu primeiro agente de IA para começar a automatizar atendimentos no WhatsApp"
+              action={
+                <button
+                  onClick={() => setIsModalOpen(true)}
+                  className="btn btn-primary flex items-center gap-2"
+                >
+                  <Plus className="h-5 w-5" />
+                  Criar Primeiro Agente
+                </button>
+              }
+            />
+          ) : (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {agents.slice(0, 3).map((agent) => (
+                <AgentCard
+                  key={agent.id}
+                  agent={agent}
+                  onToggle={() => handleToggle(agent.id, agent.is_active)}
+                  onEdit={() => handleEdit(agent.id)}
+                  onDelete={() => handleDelete(agent.id)}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </main>
 
@@ -124,6 +231,7 @@ export default function Dashboard() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleCreateAgent}
+        isLoading={isCreating}
       />
     </div>
   )

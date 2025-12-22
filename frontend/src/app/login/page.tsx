@@ -3,15 +3,29 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Bot, Mail, Lock } from 'lucide-react'
+import { useAuth } from '@/lib/hooks/useAuth'
+import { useToast } from '@/lib/hooks/useToast'
+import { LoadingSpinner } from '@/components/Loading'
 
 export default function Login() {
+  const { signIn } = useAuth()
+  const { showToast } = useToast()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Integrar com Supabase Auth
-    console.log('Login:', { email, password })
+
+    try {
+      setIsLoading(true)
+      await signIn(email, password)
+      showToast('success', 'Login realizado com sucesso!')
+    } catch (err) {
+      showToast('error', 'Email ou senha incorretos')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -39,6 +53,7 @@ export default function Login() {
                   placeholder="seu@email.com"
                   className="input pl-11"
                   required
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -54,6 +69,7 @@ export default function Login() {
                   placeholder="••••••••"
                   className="input pl-11"
                   required
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -68,8 +84,15 @@ export default function Login() {
               </Link>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full">
-              Entrar
+            <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>
+              {isLoading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <LoadingSpinner />
+                  Entrando...
+                </span>
+              ) : (
+                'Entrar'
+              )}
             </button>
           </form>
 

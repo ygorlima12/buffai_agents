@@ -8,9 +8,10 @@ interface CreateAgentModalProps {
   isOpen: boolean
   onClose: () => void
   onSubmit: (data: any) => void
+  isLoading?: boolean
 }
 
-export default function CreateAgentModal({ isOpen, onClose, onSubmit }: CreateAgentModalProps) {
+export default function CreateAgentModal({ isOpen, onClose, onSubmit, isLoading }: CreateAgentModalProps) {
   const [mode, setMode] = useState<'prompt' | 'questions'>('questions')
   const [step, setStep] = useState(1)
   const [formData, setFormData] = useState({
@@ -142,11 +143,11 @@ export default function CreateAgentModal({ isOpen, onClose, onSubmit }: CreateAg
             )}
 
             <div className="flex gap-3 mt-6">
-              <button type="button" onClick={onClose} className="btn btn-secondary flex-1">
+              <button type="button" onClick={onClose} className="btn btn-secondary flex-1" disabled={isLoading}>
                 Cancelar
               </button>
-              <button type="submit" className="btn btn-primary flex-1">
-                Criar Agente
+              <button type="submit" className="btn btn-primary flex-1" disabled={isLoading}>
+                {isLoading ? 'Criando...' : 'Criar Agente'}
               </button>
             </div>
           </form>

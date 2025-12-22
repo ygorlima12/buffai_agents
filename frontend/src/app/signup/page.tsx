@@ -2,20 +2,47 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Bot, Mail, Lock, User } from 'lucide-react'
+import { useAuth } from '@/lib/hooks/useAuth'
+import { useToast } from '@/lib/hooks/useToast'
+import { LoadingSpinner } from '@/components/Loading'
 
 export default function Signup() {
+  const router = useRouter()
+  const { signUp } = useAuth()
+  const { showToast } = useToast()
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
   })
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Integrar com Supabase Auth
-    console.log('Signup:', formData)
+
+    if (formData.password !== formData.confirmPassword) {
+      showToast('error', 'As senhas não coincidem')
+      return
+    }
+
+    if (formData.password.length < 6) {
+      showToast('error', 'A senha deve ter pelo menos 6 caracteres')
+      return
+    }
+
+    try {
+      setIsLoading(true)
+      await signUp(formData.email, formData.password, formData.name)
+      showToast('success', 'Conta criada com sucesso! Verifique seu email.')
+      router.push('/login')
+    } catch (err: any) {
+      showToast('error', err.message || 'Erro ao criar conta')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -45,6 +72,7 @@ export default function Signup() {
                   placeholder="Seu nome"
                   className="input pl-11"
                   required
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -60,6 +88,7 @@ export default function Signup() {
                   placeholder="seu@email.com"
                   className="input pl-11"
                   required
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -75,6 +104,7 @@ export default function Signup() {
                   placeholder="••••••••"
                   className="input pl-11"
                   required
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -92,12 +122,20 @@ export default function Signup() {
                   placeholder="••••••••"
                   className="input pl-11"
                   required
+                  disabled={isLoading}
                 />
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full">
-              Criar Conta
+            <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>
+              {isLoading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <LoadingSpinner />
+                  Criando conta...
+                </span>
+              ) : (
+                'Criar Conta'
+              )}
             </button>
           </form>
 
