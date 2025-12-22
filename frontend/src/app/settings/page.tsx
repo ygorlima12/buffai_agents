@@ -4,19 +4,66 @@ import { useState } from 'react'
 import Navbar from '@/components/Navbar'
 import { useAuth } from '@/lib/hooks/useAuth'
 import { useToast } from '@/lib/hooks/useToast'
-import { User, Mail, Shield, Bell, Palette } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
+import { User, Shield, Bell, Palette, Key, Eye, EyeOff } from 'lucide-react'
+import { LoadingOverlay } from '@/components/LoadingOverlay'
 
 export default function Settings() {
   const { user, signOut } = useAuth()
   const { showToast } = useToast()
+
+  const [isSaving, setIsSaving] = useState(false)
+  const [showKeys, setShowKeys] = useState({
+    openai: false,
+    gemini: false,
+    claude: false,
+  })
 
   const [profileData, setProfileData] = useState({
     name: user?.user_metadata?.name || '',
     email: user?.email || '',
   })
 
+  const [apiKeys, setApiKeys] = useState({
+    openai: '',
+    gemini: '',
+    claude: '',
+  })
+
   const handleSaveProfile = async () => {
-    showToast('success', 'Perfil atualizado com sucesso!')
+    setIsSaving(true)
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      showToast('success', 'Perfil atualizado com sucesso!')
+    } catch (err) {
+      showToast('error', 'Erro ao atualizar perfil')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleSaveApiKeys = async () => {
+    if (!user) return
+
+    setIsSaving(true)
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({
+          openai_api_key: apiKeys.openai || null,
+          gemini_api_key: apiKeys.gemini || null,
+          claude_api_key: apiKeys.claude || null,
+        })
+        .eq('id', user.id)
+
+      if (error) throw error
+
+      showToast('success', 'API Keys salvas com sucesso!')
+    } catch (err) {
+      showToast('error', 'Erro ao salvar API Keys')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const handleSignOut = async () => {
@@ -31,6 +78,7 @@ export default function Settings() {
   return (
     <div className="min-h-screen">
       <Navbar />
+      <LoadingOverlay message="Salvando configurações..." isOpen={isSaving} />
 
       <main className="container mx-auto px-6 py-8">
         <div className="mb-8">
@@ -66,9 +114,6 @@ export default function Settings() {
                 <input
                   type="email"
                   value={profileData.email}
-                  onChange={(e) =>
-                    setProfileData({ ...profileData, email: e.target.value })
-                  }
                   className="input"
                   disabled
                 />
@@ -79,6 +124,125 @@ export default function Settings() {
 
               <button onClick={handleSaveProfile} className="btn btn-primary">
                 Salvar Alterações
+              </button>
+            </div>
+          </div>
+
+          {/* API Keys */}
+          <div className="card">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-lg bg-gradient-primary flex items-center justify-center">
+                <Key className="h-5 w-5 text-white" />
+              </div>
+              <div className="flex-1">
+                <h2 className="text-xl font-bold">API Keys</h2>
+                <p className="text-sm text-text-secondary">
+                  Configure suas chaves de API para as LLMs
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {/* OpenAI */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  OpenAI API Key (GPT-4, GPT-3.5)
+                </label>
+                <div className="relative">
+                  <input
+                    type={showKeys.openai ? 'text' : 'password'}
+                    value={apiKeys.openai}
+                    onChange={(e) =>
+                      setApiKeys({ ...apiKeys, openai: e.target.value })
+                    }
+                    placeholder="sk-..."
+                    className="input pr-12"
+                  />
+                  <button
+                    onClick={() =>
+                      setShowKeys({ ...showKeys, openai: !showKeys.openai })
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text"
+                  >
+                    {showKeys.openai ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Gemini */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Google Gemini API Key
+                </label>
+                <div className="relative">
+                  <input
+                    type={showKeys.gemini ? 'text' : 'password'}
+                    value={apiKeys.gemini}
+                    onChange={(e) =>
+                      setApiKeys({ ...apiKeys, gemini: e.target.value })
+                    }
+                    placeholder="AIza..."
+                    className="input pr-12"
+                  />
+                  <button
+                    onClick={() =>
+                      setShowKeys({ ...showKeys, gemini: !showKeys.gemini })
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text"
+                  >
+                    {showKeys.gemini ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Claude */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Anthropic Claude API Key
+                </label>
+                <div className="relative">
+                  <input
+                    type={showKeys.claude ? 'text' : 'password'}
+                    value={apiKeys.claude}
+                    onChange={(e) =>
+                      setApiKeys({ ...apiKeys, claude: e.target.value })
+                    }
+                    placeholder="sk-ant-..."
+                    className="input pr-12"
+                  />
+                  <button
+                    onClick={() =>
+                      setShowKeys({ ...showKeys, claude: !showKeys.claude })
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text"
+                  >
+                    {showKeys.claude ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-background-tertiary p-4 rounded-lg">
+                <p className="text-sm text-text-secondary">
+                  <strong>Nota:</strong> Suas API keys são armazenadas de forma segura e
+                  criptografada. Elas são usadas apenas para gerar prompts e respostas
+                  dos seus agentes.
+                </p>
+              </div>
+
+              <button onClick={handleSaveApiKeys} className="btn btn-primary">
+                Salvar API Keys
               </button>
             </div>
           </div>

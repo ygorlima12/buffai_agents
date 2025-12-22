@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bot, LayoutDashboard, MessageSquare, Settings, LogOut } from 'lucide-react'
+import { Bot, LayoutDashboard, MessageSquare, Settings, LogOut, TrendingUp, MessagesSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export default function Navbar() {
@@ -11,6 +11,8 @@ export default function Navbar() {
   const links = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/agents', label: 'Agentes', icon: Bot },
+    { href: '/campaigns', label: 'Campanhas', icon: TrendingUp },
+    { href: '/conversations', label: 'Conversas', icon: MessagesSquare },
     { href: '/whatsapp', label: 'WhatsApp', icon: MessageSquare },
     { href: '/settings', label: 'Configurações', icon: Settings },
   ]
