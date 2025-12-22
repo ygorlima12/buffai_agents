@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../supabase'
 
 export interface Campaign {
@@ -38,7 +38,7 @@ export function useCampaigns(userId?: string) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const fetchCampaigns = async () => {
+  const fetchCampaigns = useCallback(async () => {
     if (!userId) {
       setLoading(false)
       return
@@ -65,11 +65,11 @@ export function useCampaigns(userId?: string) {
     } finally {
       setLoading(false)
     }
-  }
+  }, [userId])
 
   useEffect(() => {
     fetchCampaigns()
-  }, [userId])
+  }, [fetchCampaigns])
 
   const createCampaign = async (
     campaignData: Omit<Campaign, 'id' | 'created_at' | 'updated_at'>
